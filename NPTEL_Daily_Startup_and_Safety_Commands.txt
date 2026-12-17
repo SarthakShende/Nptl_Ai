@@ -1,0 +1,269 @@
+NPTEL DATASET AUDIT PROJECT DAILY STARTUP & SAFETY COMMANDS
+================================
+
+PURPOSE
+
+Daily checklist for checking Windows drives, mounting them in WSL,
+confirming the dataset is read-only, verifying the separate output
+drive, and starting the dashboard / CLI safely.
+
+IMPORTANT DATA-PROTECTION RULES
+
+1.  Original dataset: G:_Contents (WSL: /mnt/g/NPTEL_Contents).
+2.  G: must be mounted READ-ONLY before using the scanner.
+3.  Audit output: F:_AUDIT_OUTPUT (WSL: /mnt/f/NPTEL_AUDIT_OUTPUT).
+4.  F: must be mounted READ-WRITE for audit output.
+5.  Never put logs, database files, checkpoints, temporary files,
+    reports, or exports inside the original dataset folder.
+6.  Do not run a scan unless every required safety check passes.
+7.  Never run python main.py reset as part of daily startup.
+8.  If a command fails or a path is missing, STOP. Do not guess another
+    path or change project configuration to make the check pass.
+9.  These commands verify the WSL mount view. They do not prove every
+    line of application code is safe. Keep an independent backup of the
+    source data.
+
+SECTION A - WINDOWS POWERSHELL: CHECK THE DRIVES
+
+Run these commands in Windows PowerShell, not WSL.
+
+1.  Show Windows volumes:
+
+    Get-Volume | Select-Object DriveLetter, FileSystem, FileSystemLabel,
+    SizeRemaining, Size
+
+Description: Shows detected volumes, file systems, labels, and free
+space. Confirm G: and F: are present.
+
+2.  Confirm expected folders:
+
+    Test-Path “G:_Contents” Test-Path “F:_AUDIT_OUTPUT”
+
+Description: Both commands should return True. If either returns False,
+STOP and investigate before opening the scanner.
+
+SECTION B - WSL: MOUNT THE DRIVES
+
+Run these commands in your Ubuntu/WSL terminal.
+
+1.  Create mount points if needed:
+
+    sudo mkdir -p /mnt/g /mnt/f
+
+Description: Creates WSL mount-point directories. It does not create or
+modify the dataset or output folders on the Windows drives.
+
+2.  Mount G: read-only:
+
+    sudo mount -t drvfs G: /mnt/g -o ro
+
+Description: Mounts G: at /mnt/g with read-only access. Keep -o ro. If
+it fails, STOP. If it says the drive is already mounted, verify the
+actual options in Section C.
+
+3.  Mount F: read-write:
+
+    sudo mount -t drvfs F: /mnt/f
+
+Description: Mounts F: at /mnt/f for audit output. If it fails, STOP. Do
+not start the app.
+
+NOTE: Do not assume a mount command changed the access mode of a drive
+that was already mounted. Verify the actual options in Section C. If a
+drive is already mounted incorrectly, ask for the next safe remount
+step.
+
+SECTION C - WSL: DAILY MOUNT AND PATH VERIFICATION
+
+1.  Show mount information:
+
+    echo “========== DRIVE MOUNT STATUS ==========” findmnt /mnt/g
+    findmnt /mnt/f
+
+Description: G: must show ro in its mount options. F: must show rw.
+
+2.  Check the exact folders:
+
+    echo “========== DATASET DRIVE ==========” ls -ld
+    /mnt/g/NPTEL_Contents
+
+    echo “========== OUTPUT DRIVE ==========” ls -ld
+    /mnt/f/NPTEL_AUDIT_OUTPUT
+
+Description: Confirms the configured folders are accessible. Any
+missing-path error means STOP.
+
+3.  Check free space:
+
+    echo “========== DISK SPACE ==========” df -h /mnt/g /mnt/f
+
+Description: Shows drive capacity and available space. Confirm
+sufficient free space on F:.
+
+SECTION D - WSL: AUTOMATED SAFETY CHECK
+
+Copy and run this entire block in WSL:
+
+    echo "========== NPTEL AUDIT SAFETY CHECK =========="
+
+    if findmnt -no OPTIONS /mnt/g | tr ',' '\n' | grep -qx 'ro'; then
+        echo "PASS: G drive is READ ONLY"
+    else
+        echo "FAIL: G drive is NOT confirmed READ ONLY"
+    fi
+
+    if findmnt -no OPTIONS /mnt/f | tr ',' '\n' | grep -qx 'rw'; then
+        echo "PASS: F drive is READ WRITE"
+    else
+        echo "FAIL: F drive is NOT confirmed READ WRITE"
+    fi
+
+    if [ -d /mnt/g/NPTEL_Contents ]; then
+        echo "PASS: NPTEL dataset folder exists"
+    else
+        echo "FAIL: NPTEL dataset folder missing"
+    fi
+
+    if [ -d /mnt/f/NPTEL_AUDIT_OUTPUT ]; then
+        echo "PASS: audit output folder exists"
+    else
+        echo "FAIL: audit output folder missing"
+    fi
+
+    echo "========== END SAFETY CHECK =========="
+
+Description: All four checks must say PASS. If any check says FAIL, do
+not start the dashboard, run CLI status, or start a scan. Share the
+output for diagnosis.
+
+SECTION E - WSL: ACTIVATE THE PYTHON VIRTUAL ENVIRONMENT
+
+Run in each WSL terminal where you want to use the project.
+
+    cd /mnt/c/Users/Lenovo/npt
+    source .venv/bin/activate
+
+Description: Moves to the project directory and activates its Python
+virtual environment. The prompt should normally display (.venv).
+
+Optional Python check:
+
+    which python
+    python --version
+
+Description: Confirms the active Python executable and version. The
+executable should be inside the project’s .venv directory.
+
+SECTION F - START THE LOCAL DASHBOARD
+
+Only do this after Sections A-D pass AND the production safety guard and
+runtime output paths have been independently verified.
+
+In WSL Terminal 1:
+
+    cd /mnt/c/Users/Lenovo/npt
+    source .venv/bin/activate
+    python dashboard.py
+
+Description: Starts the local dashboard. Keep this terminal open while
+using it. Open:
+
+    http://127.0.0.1:8000
+
+Do not expose the dashboard publicly or through a tunnel unless
+authentication and security have been separately reviewed.
+
+IMPORTANT: The dashboard may initialize or update its SQLite database
+when it loads or checks status. That writes to the configured F: output
+location only if the runtime paths and safety checks are correct. Do not
+open the dashboard before the output path has been verified.
+
+SECTION G - CLI HELP
+
+Use a second WSL terminal:
+
+    cd /mnt/c/Users/Lenovo/npt
+    source .venv/bin/activate
+    python main.py --help
+
+Description: Displays available CLI commands. This help request is not a
+dataset scan.
+
+Do not run status, validate, export, reset, or scan commands until mount
+checks pass and runtime paths and production safety guards have been
+verified. Some commands can initialize or write to the audit database or
+output files.
+
+SECTION H - DAILY SAFE ORDER
+
+1.  In Windows PowerShell, run Section A.
+2.  In WSL, mount G: read-only and F: read-write using Section B.
+3.  Run Sections C and D.
+4.  Continue only if every check passes.
+5.  Activate .venv in the terminal you will use.
+6.  Start the dashboard only after production safety guard and runtime
+    output paths have been verified.
+7.  Use CLI help if needed. Do not start a real scan until explicitly
+    cleared.
+8.  Keep G: read-only for the entire audit session.
+
+STOP CONDITIONS
+
+Stop immediately if: - Windows does not show G: or F:. - Either Windows
+Test-Path command returns False. - Either findmnt command returns no
+mount information. - G: is not confirmed read-only (ro). - F: is not
+confirmed read-write (rw). - Either expected folder is missing. - Any
+runtime write path (database, WAL/SHM, checkpoint, logs, lock/control,
+temporary files, manifests, reports, archives) resolves inside the
+dataset. - A safety helper, production guard, or path validation
+fails. - You are unsure what a command will change.
+
+When stopped, do not run a scan or reset. Save the terminal output and
+ask for the next diagnostic step.
+
+PATHS QUICK REFERENCE
+
+Project folder (WSL): /mnt/c/Users/Lenovo/npt
+
+Virtual environment: /mnt/c/Users/Lenovo/npt/.venv
+
+Original dataset (Windows): G:_Contents
+
+Original dataset (WSL): /mnt/g/NPTEL_Contents
+
+Audit output (Windows): F:_AUDIT_OUTPUT
+
+Audit output (WSL): /mnt/f/NPTEL_AUDIT_OUTPUT
+
+Dashboard URL (local only): http://127.0.0.1:8000
+
+FINAL REMINDER
+
+Passing mount checks is necessary, but it is not a complete security
+audit of the scanner. Before the first real scan, independently verify
+the current production safety guard and confirm every runtime write path
+is confined to F:.
+
+
+
+
+
+ python3 - <<'PY'
+import json
+
+with open("config/settings.json", encoding="utf-8") as f:
+    config = json.load(f)
+
+keys = [
+    "dataset_root",
+    "database_path",
+    "checkpoint_path",
+    "inventory_output",
+    "processing_queue_output",
+    "errors_output",
+]
+
+print("========== CONFIGURED PATHS ==========")
+for key in keys:
+    print(f"{key}: {config.get(key)}")
+PY

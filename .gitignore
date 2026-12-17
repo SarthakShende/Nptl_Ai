@@ -1,0 +1,27 @@
+# Runtime / data
+/state/*.sqlite
+/state/*.sqlite-wal
+/state/*.sqlite-shm
+/state/scan_state.json
+/data/manifests/*.jsonl
+/data/reports/*.json
+/logs/*.log
+!/data/manifests/.gitkeep
+!/data/reports/.gitkeep
+!/logs/.gitkeep
+!/state/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# OS
+Thumbs.db
+.DS_Store
+*.tmp
+*.swp

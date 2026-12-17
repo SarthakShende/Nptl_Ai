@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NPTEL AI — Phase 1 Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div>
+          <div class="brand-title">NPTEL AI</div>
+          <div class="brand-sub">Phase 1 — Dataset Inventory &amp; Audit</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="pill local">LOCAL PROCESSING</div>
+        <div class="conn" id="connStatus"><span class="dot dot-amber"></span><span>Connecting…</span></div>
+      </div>
+    </header>
+
+    <section class="meta-strip">
+      <div class="meta-item"><span class="label">Dataset</span><span class="value mono" id="datasetRoot">-</span></div>
+      <div class="meta-item"><span class="label">Scan status</span><span class="value"><span id="statusBadge" class="badge badge-idle">IDLE</span></span></div>
+      <div class="meta-item"><span class="label">Last update</span><span class="value mono" id="lastUpdate">-</span></div>
+      <div class="meta-item"><span class="label">Scan ID</span><span class="value mono" id="scanId">-</span></div>
+    </section>
+
+    <main class="grid">
+      <section class="panel controls-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Scan Controls</h2>
+            <p class="muted">Control the existing Phase 1 scanner worker (same DB/checkpoint/lock).</p>
+          </div>
+          <div class="control-actions">
+            <button id="btnStart" class="btn btn-primary">START SCAN</button>
+            <button id="btnPause" class="btn btn-amber">PAUSE</button>
+            <button id="btnResume" class="btn btn-blue">RESUME</button>
+            <button id="btnStop" class="btn btn-red">STOP</button>
+          </div>
+        </div>
+        <div class="controls-foot">
+          <label class="check">
+            <input type="checkbox" id="freshScan" />
+            <span>Fresh scan (requires confirmation; archives completed state)</span>
+          </label>
+          <div id="actionMsg" class="action-msg muted">Ready.</div>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total files recorded</div><div class="stat-value" id="statRecorded">0</div><div class="stat-sub muted">DB authoritative count</div></div>
+        <div class="stat-card"><div class="stat-label">Files discovered</div><div class="stat-value" id="statDiscovered">0</div><div class="stat-sub muted">This scan run (checkpoint)</div></div>
+        <div class="stat-card"><div class="stat-label">Directories completed</div><div class="stat-value" id="statDirsDone">0</div><div class="stat-sub muted">Completed directory states</div></div>
+        <div class="stat-card"><div class="stat-label">Directories pending</div><div class="stat-value" id="statDirsPending">0</div><div class="stat-sub muted">Remaining/queued dirs</div></div>
+        <div class="stat-card"><div class="stat-label">Error count</div><div class="stat-value" id="statErrors">0</div><div class="stat-sub muted">Scan + file errors</div></div>
+        <div class="stat-card"><div class="stat-label">Total scanned size</div><div class="stat-value" id="statBytes">0 B</div><div class="stat-sub muted">Sum of recorded file sizes</div></div>
+        <div class="stat-card"><div class="stat-label">Scan speed</div><div class="stat-value" id="statSpeed">N/A</div><div class="stat-sub muted">Files/sec (avg)</div></div>
+        <div class="stat-card"><div class="stat-label">Last checkpoint</div><div class="stat-value small mono" id="statCheckpoint">-</div><div class="stat-sub muted">SQLite/checkpoint state</div></div>
+      </section>
+
+      <section class="panel progress-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Progress</h2>
+            <p class="muted">Live progress from SQLite + checkpoint (no fake totals).</p>
+          </div>
+          <div class="progress-pct" id="progressPct">N/A</div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="progressBar" style="width:0%"></div>
+          <div class="progress-bar indeterminate" id="progressIndeterminate"></div>
+        </div>
+        <div class="progress-meta">
+          <div><span class="label">Current directory</span><div class="mono wrap" id="currentDir">-</div></div>
+          <div><span class="label">Last processed path</span><div class="mono wrap" id="lastPath">-</div></div>
+          <div><span class="label">Files recorded / discovered</span><div class="mono" id="filesRatio">0 / 0</div></div>
+          <div><span class="label">Dirs completed / pending</span><div class="mono" id="dirsRatio">0 / 0</div></div>
+        </div>
+      </section>
+
+      <section class="panel dataset-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Dataset Information</h2>
+            <p class="muted">Configured source and output paths (read-only in dashboard).</p>
+          </div>
+          <div id="driveBadge" class="badge badge-idle">Checking drive…</div>
+        </div>
+        <div class="kv-grid">
+          <div class="kv"><span class="k">Dataset root</span><span class="v mono" id="infoRoot">-</span></div>
+          <div class="kv"><span class="k">Dataset scope</span><span class="v" id="infoScope">-</span></div>
+          <div class="kv"><span class="k">Language</span><span class="v" id="infoLang">-</span></div>
+          <div class="kv"><span class="k">Output</span><span class="v" id="infoOutput">-</span></div>
+          <div class="kv"><span class="k">Database</span><span class="v mono" id="infoDb">-</span></div>
+          <div class="kv"><span class="k">Checkpoint</span><span class="v mono" id="infoCp">-</span></div>
+        </div>
+        <div id="driveWarning" class="warning-box hidden"></div>
+      </section>
+
+      <section class="panel charts-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Analytics</h2>
+            <p class="muted">Aggregated from SQLite (no full inventory loaded into browser).</p>
+          </div>
+          <div class="panel-actions">
+            <button id="btnRefreshStats" class="btn btn-ghost">Refresh</button>
+          </div>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-title">File category distribution</div>
+            <canvas id="chartCategories" height="180"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Top extensions (count)</div>
+            <canvas id="chartExtensions" height="180"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Storage distribution by category (bytes)</div>
+            <canvas id="chartStorage" height="180"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Top course candidates (file count)</div>
+            <canvas id="chartCourses" height="180"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Course / Extension Tables</h2>
+            <p class="muted">Top aggregated results (paged/limited API responses).</p>
+          </div>
+        </div>
+        <div class="tables-grid">
+          <div>
+            <div class="table-title">Top extensions</div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Extension</th><th>Category</th><th>Files</th><th>Bytes</th></tr></thead>
+                <tbody id="extTableBody"><tr><td colspan="4" class="muted">No data</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="table-title">Top course candidates</div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Course ID</th><th>Title (candidate)</th><th>Files</th><th>Bytes</th></tr></thead>
+                <tbody id="courseTableBody"><tr><td colspan="4" class="muted">No data</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel ops-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Exports / Validation / Reports</h2>
+            <p class="muted">Uses existing exporter/validator/reporter modules.</p>
+          </div>
+          <div class="panel-actions wrap-actions">
+            <button id="btnExport" class="btn btn-ghost">Export All JSONL</button>
+            <button id="btnExportInventory" class="btn btn-ghost">Inventory</button>
+            <button id="btnExportQueue" class="btn btn-ghost">Processing Queue</button>
+            <button id="btnExportCourses" class="btn btn-ghost">Course Metadata</button>
+            <button id="btnExportErrors" class="btn btn-ghost">Errors</button>
+            <button id="btnValidate" class="btn btn-ghost">Run Validation</button>
+            <button id="btnReport" class="btn btn-ghost">Generate Reports</button>
+          </div>
+        </div>
+        <div class="ops-grid">
+          <div class="ops-card">
+            <div class="ops-title">Validation status</div>
+            <div id="validationStatus" class="badge badge-idle">Not loaded</div>
+            <pre id="validationSummary" class="mini-pre muted">Run validation to see PASS/WARNING/FAIL summary.</pre>
+          </div>
+          <div class="ops-card">
+            <div class="ops-title">Disk / Drive</div>
+            <div id="diskInfo" class="mini-pre muted">Loading…</div>
+          </div>
+          <div class="ops-card">
+            <div class="ops-title">Recent activity</div>
+            <ul id="recentActivity" class="activity-list"><li class="muted">No activity yet.</li></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel logs-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Live Logs</h2>
+            <p class="muted">Tail of existing log files (read-only). Polling is bounded.</p>
+          </div>
+          <div class="panel-actions wrap-actions">
+            <label class="check small"><input type="checkbox" id="autoScrollLogs" checked /><span>Auto-scroll</span></label>
+            <select id="logLevelFilter" class="select">
+              <option value="ALL">All levels</option>
+              <option value="INFO">INFO</option>
+              <option value="WARNING">WARNING</option>
+              <option value="ERROR">ERROR+</option>
+            </select>
+            <input id="logSearch" class="input" placeholder="Filter logs…" />
+            <button id="btnRefreshLogs" class="btn btn-ghost">Refresh</button>
+            <button id="btnDownloadLogs" class="btn btn-ghost">Download</button>
+          </div>
+        </div>
+        <div class="logs" id="logsBox"></div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
