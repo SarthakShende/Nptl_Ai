@@ -1,0 +1,4 @@
+faster-whisper
+sentence-transformers
+faiss-cpu
+PyMuPDF
