@@ -1,4 +1,16 @@
+<<<<<<< HEAD
 faster-whisper
 sentence-transformers
 faiss-cpu
 PyMuPDF
+=======
+# Phase 1 uses Python standard library only.
+# Optional (dev): pytest>=7.4
+pytest>=7.4
+
+# Dashboard (local web UI)
+fastapi>=0.110
+uvicorn>=0.27
+jinja2>=3.1
+httpx>=0.27
+>>>>>>> 338c744862fc09a4eeac65b217d5a04521ee1c6c

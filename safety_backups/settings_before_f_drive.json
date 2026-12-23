@@ -1,0 +1,24 @@
+{
+  "dataset_root": "F:/NPTEL_Contents",
+  "database_path": "state/inventory.sqlite",
+  "checkpoint_path": "state/scan_state.json",
+  "inventory_output": "data/manifests/inventory.jsonl",
+  "processing_queue_output": "data/manifests/processing_queue.jsonl",
+  "errors_output": "data/manifests/errors.jsonl",
+  "batch_size": 500,
+  "checkpoint_interval_seconds": 30,
+  "follow_symlinks": false,
+  "language": "en",
+  "dataset_scope": "all",
+  "output_format": "jsonl",
+  "file_categories": {
+    "video": [".mp4", ".flv", ".avi", ".mkv", ".mov", ".wmv", ".webm"],
+    "audio": [".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"],
+    "pdf": [".pdf"],
+    "html": [".html", ".htm"],
+    "document": [".doc", ".docx", ".odt", ".rtf"],
+    "presentation": [".ppt", ".pptx", ".odp"],
+    "text_technical": [".txt", ".tex", ".md", ".xml", ".csv", ".json"],
+    "image": [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".svg"]
+  }
+}
