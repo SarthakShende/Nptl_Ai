@@ -261,3 +261,5 @@ Logs:
 - `pause`/`stop` commands use a control file; the running scan checks it periodically and stops at a safe checkpoint boundary
 - On some Windows filesystems, creation time semantics may vary; missing timestamps are stored as `null`
 >>>>>>> 338c744862fc09a4eeac65b217d5a04521ee1c6c
+
+ai pipeline
